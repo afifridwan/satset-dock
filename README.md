@@ -2,11 +2,39 @@
 
 ![SatSet Dock: anchor point, layer, align, edit and timing tools in one After Effects panel](assets/thumbnail.jpg)
 
-An After Effects panel (CEP, After Effects 25 and later) with anchor point, layer, alignment, edit and timing tools.
+SatSet Dock is a panel for After Effects 2025 and later. It puts the layer jobs that usually take a trip through menus, like moving an anchor point, precomposing, aligning or splitting text, on single buttons.
+
+## What's in the dock
+
+The dock is a stack of cards. Drag them into the order you like, remove the ones you don't use, and add them back, all from Edit layout.
+
+**Anchor Point.** Nine buttons move the anchor point of the selected layers to a corner, an edge or the centre. Shift-click also aligns the layer to the comp; Option-click (Alt on Windows) aligns it to the selection.
+
+**Layer.**
+- Precomp nests the selection in a new comp, and Uncomp unpacks a precomp into the current comp.
+- Clone copies a precomp along with its own source, so editing the copy leaves the original alone.
+- To Shape turns text or vector layers into shape layers.
+- Null parents the selection to a new null at the playhead.
+- Crop Comp trims a precomp to its content.
+- Resize Comp switches the comp to 16:9, 9:16 or 1:1, and can undo the last resize.
+- Object Along Path moves a layer along a path drawn with the Pen tool.
+- Solid colour recolours the selected solids with the system colour picker.
+
+**Align.** Align layers to the comp or to the selection: left, centre or right, and top, centre or bottom. Distribute spaces layers evenly by their edges or centres.
+
+**Edit.** Flip layers horizontally or vertically, swap fill and stroke on text and shape layers, and select every layer that matches the first one you picked. Split a text layer into one layer per character, word or line.
+
+**Timing.** Sequence staggers the selected layers by a set number of frames, bottom to top, top to bottom or in random order, and can move several layers per step. Arrange starts the selected layers at the playhead.
+
+**More tools.** Paste Image adds the image on your clipboard as a layer. Screenshot saves the current frame as a PNG. Each one saves into a folder you choose.
+
+The top bar shows how much disk cache After Effects is using and clears it with one click. Settings turns tooltips and sounds on or off and checks for updates.
 
 ## Install
 
-Download the latest `.zxp` from [Releases](../../releases) and install it with a ZXP installer.
+1. Download `SatSet-Dock-<version>.zxp` from [Releases](../../releases).
+2. Install it with a ZXP installer.
+3. Restart After Effects and open the panel from Window › Extensions › SatSet Dock.
 
 ## Updates
 
