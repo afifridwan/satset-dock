@@ -1,0 +1,110 @@
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg)}
+.ch button{font:inherit;color:var(--text);cursor:pointer;background:var(--btn);border:1px solid var(--btn-line);border-radius:4px;display:flex;align-items:center;justify-content:center;gap:5px;padding:0;min-width:0;white-space:nowrap;overflow:hidden}
+.ch button:hover{background:var(--btn-hover);border-color:var(--line-strong)}
+.ch button:active{background:var(--btn-on)}
+.ch .bare{background:transparent;border-color:transparent}
+.ch button:disabled{opacity:.4;cursor:not-allowed;background:var(--btn);border-color:var(--btn-line)}
+.ch .chk,.ch input[type=checkbox]{cursor:pointer}
+.ch .field{background:var(--btn);border:1px solid var(--field-line);border-radius:4px}
+.ch .tool{position:relative;display:flex;align-items:center;justify-content:center;box-sizing:border-box;background:var(--btn);border:1px solid var(--btn-line);border-radius:4px;cursor:pointer}
+.ch .tool:hover{background:var(--btn-hover);border-color:var(--line-strong)}
+.ch .tool:focus-within{outline:2px solid var(--focus);outline-offset:1px}
+.ch h2{margin:0;color:var(--h2);font-size:11px;line-height:15px;font-weight:600;white-space:nowrap}
+.ch :focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.ch input{font:inherit;color:var(--text)}
+.ch .spin{animation:ss-rot 1.1s linear infinite;transform-origin:50% 50%}
+.ch .arc{animation:ss-arc 1.4s ease-in-out infinite}
+@keyframes ss-rot{to{transform:rotate(360deg)}}
+@keyframes ss-arc{0%{stroke-dasharray:1 60;stroke-dashoffset:0}50%{stroke-dasharray:32 60;stroke-dashoffset:-8}100%{stroke-dasharray:1 60;stroke-dashoffset:-43}}
+@media (prefers-reduced-motion: reduce){.ch .spin{animation-duration:3s}.ch .arc{animation:none;stroke-dasharray:24 60}}
+
+.ch .sp-sv,.ch .sp-hue{user-select:none;-webkit-user-select:none;touch-action:none}
+.ch .sp-sv{cursor:crosshair}.ch .sp-hue{cursor:ns-resize}
+.ch .sp-sv:focus-visible,.ch .sp-hue:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.ch .sp-fields{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ch .sp-fields label,.ch .sp-hex{display:flex;align-items:center;gap:4px;color:var(--muted)}
+.ch .sp-fields span{width:9px}
+.ch .sp-fields input,.ch .sp-hex input{width:100%;min-width:0;height:24px;box-sizing:border-box;padding:0 5px;background:var(--input);border:1px solid var(--field-line);border-radius:3px;color:var(--text);font:inherit;font-variant-numeric:tabular-nums}
+.ch .sp-hex{flex:1}.ch .sp-hex input{text-transform:uppercase;letter-spacing:.04em}
+.ch .sp-fields input:focus-visible,.ch .sp-hex input:focus-visible{outline:2px solid var(--focus);outline-offset:0;border-color:var(--focus)}
+
+.ch button,.ch input:not([type=checkbox]):not([type=range]){min-height:24px}
+.ch .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.ch .solid-tile{position:relative;display:flex;align-items:center;justify-content:center;min-height:24px;background:var(--btn);border:1px solid var(--btn-line);border-radius:4px;cursor:pointer}
+.ch .solid-tile:hover{background:var(--btn-hover);border-color:var(--line-strong)}
+
+.ss-tip{position:fixed;z-index:50;box-sizing:border-box;max-width:min(230px,calc(100vw - 8px));padding:5px 8px;border-radius:4px;background:var(--tip);border:1px solid var(--tip-line);color:var(--tip-text);font:11px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.4);pointer-events:none;opacity:0;transition:opacity .08s}
+.ss-tip.on{opacity:1}
+@media (prefers-reduced-motion: reduce){.ss-tip{transition:none}}
+
+:root{color-scheme:dark;--bg:#212225;--bar:#27292d;--line:#383a40;--text:#edeef0;--muted:#a7aab2;--h2:#c2c4cc;--icon:#c9cbd1;--btn:#191a1d;--btn-hover:#2b2d32;--btn-on:#33353a;--btn-line:#41434b;--line-strong:#60636d;--field-line:#74777f;--focus:#9bbbf4;--pop-line:#4a4c53;--card:rgba(0,0,0,.2);--input:#141518;--seg:#1a1b1e;--pop:#26282c;--toast:#2c2e33;--accent:#286bad;--accent-ink:#5a9ce2;--on-accent:#fff;--warn:#e0a046;--tip:#2b2d32;--tip-line:#4a4c53;--tip-text:#edeef0;--dot:rgba(255,255,255,.09)}
+/* Pastel icon colours: light pastels on the dark interface, deep pastels on the light one. */
+:root{--hue-blue:#8ac3fe;--hue-cyan:#28d3f4;--hue-green:#89d481;--hue-orange:#fea660;--hue-red:#fea199;--hue-pink:#fe98ca;--hue-purple:#d8a4ff}
+:root{--glass-a:rgba(255,255,255,.075);--glass-b:rgba(255,255,255,.02);--glass-rim:rgba(255,255,255,.1);--glass-hi:rgba(255,255,255,.2);--glass-lo:rgba(0,0,0,.35);--glass-drop:rgba(0,0,0,.55);--glass-sheen:rgba(255,255,255,.07)}
+:root[data-theme=light]{color-scheme:light;--bg:#eceef1;--bar:#e3e5e9;--line:#c8cbd1;--text:#1b1c20;--muted:#51545c;--h2:#3a3d44;--icon:#3a3d44;--btn:#fafbfc;--btn-hover:#eef0f3;--btn-on:#dfe2e7;--btn-line:#a4a8b0;--line-strong:#7c8089;--field-line:#767a83;--focus:#1b5ad1;--pop-line:#b5b9c0;--card:rgba(255,255,255,.5);--input:#fff;--seg:#dde0e5;--pop:#fbfbfc;--toast:#fff;--accent:#286bad;--accent-ink:#2165a7;--on-accent:#fff;--warn:#9a5800;--tip:#26282c;--tip-line:#26282c;--tip-text:#f4f5f7;--dot:rgba(0,0,0,.1);
+  --hue-blue:#006ebe;--hue-cyan:#08798d;--hue-green:#24811c;--hue-orange:#a05602;--hue-red:#b63b39;--hue-pink:#ab3b79;--hue-purple:#884baf;
+  --glass-a:rgba(255,255,255,.82);--glass-b:rgba(255,255,255,.5);--glass-rim:rgba(30,36,48,.1);--glass-hi:#fff;--glass-lo:rgba(30,36,48,.06);--glass-drop:rgba(30,40,60,.16);--glass-sheen:rgba(255,255,255,.7)}
+
+/* Liquid glass cards: a translucent face, a lit top rim and a soft sheen; the panel behind stays plain. */
+.ch .cards{gap:8px;padding:8px}
+.ch .card{position:relative;isolation:isolate;overflow:hidden;border-radius:12px;background:linear-gradient(180deg,var(--glass-a),var(--glass-b));border:1px solid var(--glass-rim);box-shadow:inset 0 1px 0 var(--glass-hi),inset 0 -1px 0 var(--glass-lo),0 10px 22px -12px var(--glass-drop);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);transition:transform .16s ease}
+.ch .card::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 70% at 15% -20%,var(--glass-sheen),transparent 60%)}
+.ch .card-body{display:block;margin:0;padding:0;border:0;min-width:0}
+.ch .card-body > :last-child{border-bottom:0 !important}
+
+/* Layout mode: dotted canvas, outlined cards, drag by the face. */
+.ch .cards.lay,.ch [aria-label="Edit layout"][role=toolbar]{user-select:none;-webkit-user-select:none}
+.ch .cards.lay{background-image:radial-gradient(var(--dot) 1px,transparent 1.3px);background-size:12px 12px;user-select:none;-webkit-user-select:none}
+.ch .card.lay{overflow:visible;outline:1.5px solid var(--accent-ink);outline-offset:1px}
+.ch .card.lay > .card-body{opacity:.45}
+.ch .card.lay .card-body button:disabled,.ch .card.lay .card-body input:disabled{opacity:1;cursor:inherit}
+.ch .card.lay .card-body .bare:disabled{background:transparent;border-color:transparent}
+.ch .lay-face{position:absolute;inset:0;z-index:3;display:flex;align-items:flex-start;justify-content:space-between;padding:6px;cursor:grab;touch-action:none}
+.ch .lay-grip{height:26px;padding:0 10px 0 7px;gap:6px;border-radius:13px;background:var(--pop);border-color:var(--pop-line);font-size:11.5px;font-weight:600;cursor:grab}
+.ch .lay-x{width:26px;height:26px;border-radius:13px;background:var(--pop);border-color:var(--pop-line)}
+.ch .card.lifted{z-index:5;transition:none;background:var(--pop);box-shadow:inset 0 1px 0 var(--glass-hi),0 18px 34px -10px var(--glass-drop)}
+.ch .card.lifted .lay-face,.ch .card.lifted .lay-grip{cursor:grabbing}
+.ch .card.settle{transition:none}
+@media (prefers-reduced-motion: reduce){.ch .card{transition:none}}
+
+:root{--hue-yellow:#d9bc4a;--hue-indigo:#b1b7fe;--hue-teal:#39dabe}
+:root[data-theme=light]{--hue-yellow:#7f6a03;--hue-indigo:#5d5bc5;--hue-teal:#077e6c}
+
+/* Anchor Point and Layer share a row when they sit next to each other; every other card spans it. */
+.ch .cards{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
+.ch .card{grid-column:1 / -1;transition:none}
+.ch .card.half{grid-column:auto}
+.ch .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.ch .card:not(.half) .anchor-tiles{grid-template-columns:repeat(3,40px);justify-content:center}
+.ch .card:not(.half) .layer-tiles{grid-template-columns:repeat(auto-fill,minmax(36px,1fr))}
+.ch .lay-grip{min-width:0;flex-shrink:1}
+.ch .lay-grip span{overflow:hidden;text-overflow:ellipsis}
+.ch .card.half .lay-face{padding:6px 5px}
+.ch .card.half .lay-grip{padding:0 7px 0 5px;gap:4px;font-size:10.5px}
+.ch .card.half .lay-x{width:22px;height:22px;flex:none}
+
+/* Layout mode: the dot canvas glows in the accent colour. */
+:root{--dot-core:rgba(90,156,226,.6);--dot-halo:rgba(90,156,226,.22)}
+:root[data-theme=light]{--dot-core:rgba(33,101,167,.55);--dot-halo:rgba(33,101,167,.16)}
+.ch .cards.lay{background-image:radial-gradient(circle,var(--dot-core) 0 1px,transparent 1.6px),radial-gradient(circle,var(--dot-halo) 0,transparent 4.5px);background-size:12px 12px,12px 12px}
+
+/* Bouncy click: buttons dip while pressed, then spring back (updates.js plays the bounce). */
+.ch button:not(:disabled):active{transform:scale(.94)}
+@media (prefers-reduced-motion: reduce){.ch button:not(:disabled):active{transform:none}}
+
+/* One inset for every card section; inline paddings from older cards differ, so this rule wins. */
+.ch .card-body > section{display:flex;flex-direction:column;gap:8px !important;padding:10px !important}
+.ch .add-pick{padding:10px !important;border-radius:12px !important}
+.ch .cards{gap:6px}
+.ch a[href]{padding:6px 0}
+.ch .card.half .lay-x{width:24px;height:24px}
+.ch > div:first-child > button{flex:none}
+.ch .card.picked{z-index:4;background:var(--pop);box-shadow:0 12px 26px -10px var(--glass-drop)}
+/* Picked shows as a filled handle, the same shape change as a pressed button. */
+.ch .card.picked .lay-grip{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.ch .card.picked .lay-grip svg{fill:var(--on-accent) !important}
+/* The handle already names the card, so the heading under it would only peek out. */
+.ch .card.lay .card-body h2{visibility:hidden}
+.ch .cards.picking .card:not(.picked) .lay-face{cursor:pointer}
+.ss-tip.on{pointer-events:auto}

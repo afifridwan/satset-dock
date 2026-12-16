@@ -1,0 +1,13 @@
+{
+  "version": "1.0.0",
+  "files": {
+    "CSXS/manifest.xml": "74755963ed66b814a4a45c709aa2982e468aca689987585d9aa7e2c3e83e9fba",
+    "index.html": "dbb9e28afc9318903afd4f477c62b05f0caaf8c607b21df22d12834363c01092",
+    "panel.css": "eadfacbf848c3069b8a077b31b2e96d9bfb454183d3c4451ac26739cadd658de",
+    "icons.js": "a2f786b1d1bc7465609238d8b96463245087a1d7f36478d085eca3e89b5075a1",
+    "panel.js": "698943f9f71d5bb2544bdfb5e2da3c995fadde3b19da37dfbb0c32dd56635c4c",
+    "layout.js": "473dbc80bf387f2b446167db263b36f1faf1b28515ffe83c4708d8db58e78640",
+    "updates.js": "7819f44c5bf081844e295e0064a34feea5dd2c5856f29c1fa2f684cdef4b3515",
+    "jsx/host.jsx": "3842eeb45120d7a403562dc6c904129c974ad74c7eb517b015687a21d5da2c4f"
+  }
+}

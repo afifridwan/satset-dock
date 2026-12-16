@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="satset-version" content="1.0.0">
+<title>SatSet Dock</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<div id="root"></div>
+<template id="ui">
+<div class="ch" style="width: 100%; height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; position: relative; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; font-size: 11px">
+
+  <div style="min-height: 36px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 8px; background: var(--bar); border-bottom: 1px solid var(--line)">
+    <span style="margin-right: auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.25">
+      <span style="font-size: 12px; font-weight: 600">SatSet Dock</span>
+      <span style="font-size: 10px; color: var(--muted)">by <a href="https://www.tiktok.com/@afifridwan_" onClick="{{openCredit}}" title="Afif Ridwan on TikTok" style="color: {{ink}}; text-decoration: underline; text-underline-offset: 2px">Afif Ridwan</a></span>
+    </span>
+    <button type="button" class="bare edit-lay" onClick="{{editLayout}}" aria-pressed="{{editing}}" aria-label="Edit layout" title="{{editTip}}" style="width: 26px; height: 25px; {{editBtnS}}">
+      <svg viewBox="{{I.layout.vb}}" fill="{{I.layout.c}}" aria-hidden="true" style="width: 18px; height: 18px"><path d="{{I.layout.d}}"></path></svg>
+    </button>
+    <button type="button" class="bare" onClick="{{toggleSettings}}" aria-label="Settings" aria-expanded="{{settingsOpen}}" title="Settings" style="width: 26px; height: 25px; {{settingsBtnS}}">
+      <svg viewBox="{{I.settings.vb}}" fill="{{I.settings.c}}" aria-hidden="true" style="width: 18px; height: 18px"><path d="{{I.settings.d}}"></path></svg>
+    </button>
+    <sc-if value="{{settingsOpen}}" hint-placeholder-val="{{ false }}">
+      <div role="dialog" aria-label="Settings" onKeyDown="{{settingsKey}}" style="position: absolute; z-index: 5; top: 36px; right: 8px; width: 236px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: var(--pop); border: 1px solid var(--pop-line); border-radius: 6px; box-shadow: 0 8px 22px rgba(0,0,0,.5)">
+        <div style="display: flex; align-items: center">
+          <strong style="flex: 1; font-size: 12px">Settings</strong>
+          <button type="button" class="bare" onClick="{{closeSettings}}" aria-label="Close settings" style="width: 24px; height: 24px; color: var(--muted); font-size: 14px">×</button>
+        </div>
+        <label class="chk" style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked="{{tips}}" onChange="{{toggleTips}}"> Show tooltips</label>
+        <label class="chk" style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked="{{sound}}" onChange="{{toggleSound}}"> Sound effects</label>
+        <div style="height: 1px; background: var(--line)"></div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="display: flex; align-items: baseline; gap: 6px">
+            <span style="color: var(--muted); flex: 1">Updates</span>
+            <span style="color: var(--muted)">v{{version}}</span>
+          </div>
+          <button type="button" class="upd-btn" onClick="{{checkUpdates}}" title="{{checkTip}}" aria-busy="{{checking}}" style="height: 28px; gap: 8px">
+            <svg class="{{reloadCls}}" viewBox="{{I.reload.vb}}" fill="{{I.reload.c}}" aria-hidden="true" style="width: 16px; height: 16px"><path d="{{I.reload.d}}"></path></svg>
+            <span>{{checkLabel}}</span>
+          </button>
+          <span role="status" style="color: var(--muted); line-height: 1.4">{{updateStatus}}</span>
+        </div>
+        <div style="height: 1px; background: var(--line)"></div>
+        <div style="display: flex; gap: 6px">
+          <button type="button" onClick="{{resetLayout}}" style="flex: 1; height: 26px">Reset layout</button>
+          <button type="button" onClick="{{resetSettings}}" style="flex: 1; height: 26px">Reset settings</button>
+        </div>
+      </div>
+    </sc-if>
+    <button type="button" class="bare" onClick="{{clearCache}}" aria-label="Purge cache" title="{{cacheLabel}}" aria-busy="{{cacheBusy}}" style="width: 26px; height: 25px">
+      <sc-if value="{{cacheIdle}}" hint-placeholder-val="{{ true }}">
+        <svg viewBox="{{I.cache.vb}}" fill="{{I.cache.c}}" aria-hidden="true" style="width: 18px; height: 18px"><path d="{{I.cache.d}}"></path></svg>
+      </sc-if>
+      <sc-if value="{{cacheBusy}}" hint-placeholder-val="{{ false }}">
+        <svg class="spin" viewBox="0 0 20 20" aria-hidden="true" style="width: 18px; height: 18px">
+          <circle cx="10" cy="10" r="7" fill="none" stroke="var(--btn-line)" stroke-width="2.5"></circle>
+          <circle class="arc" cx="10" cy="10" r="7" fill="none" stroke="{{I.cache.c}}" stroke-width="2.5" stroke-linecap="round"></circle>
+        </svg>
+      </sc-if>
+      <sc-if value="{{cacheDone}}" hint-placeholder-val="{{ false }}">
+        <svg viewBox="0 0 20 20" aria-hidden="true" style="width: 18px; height: 18px"><path d="M4 10.5l4 4 8-9" fill="none" stroke="{{I.cache.c}}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </sc-if>
+    </button>
+  </div><div style="flex: 1; min-height: 0; overflow-y: auto">
+    <sc-if value="{{editing}}" hint-placeholder-val="{{ false }}">
+    <div role="toolbar" aria-label="Edit layout" onKeyDown="{{editKey}}" style="display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 8px; border-bottom: 1px solid var(--line); background: var(--card)">
+      <h2 style="margin-right: auto">Layout mode</h2><span id="lay-hint" class="sr-only">Drag a card to move it, or click its handle and then the card whose place it should take. Arrow keys on the handle also move it. Escape leaves layout mode.</span>
+      <button type="button" onClick="{{resetTab}}" title="Restore the default tools" style="height: 24px; padding: 0 9px">Reset</button>
+      <button type="button" class="lay-done" onClick="{{doneEditing}}" style="height: 24px; padding: 0 12px; background: {{accent}}; border-color: {{accent}}; color: var(--on-accent); font-weight: 600">Done</button>
+    </div>
+    </sc-if>
+    <div role="list" aria-label="Tools" class="cards {{listCls}}">
+      <sc-for list="{{cards}}" as="c" hint-placeholder-count="5">
+        <div role="listitem" data-card="{{c.id}}" aria-label="{{c.name}}" class="{{c.cls}}" style="{{c.dragS}}">
+          <sc-if value="{{editing}}" hint-placeholder-val="{{ false }}">
+            <div class="lay-face" onPointerDown="{{c.grab}}" onMouseDown="{{c.grab}}">
+              <button type="button" class="lay-grip" onKeyDown="{{c.key}}" aria-label="Move {{c.name}}, card {{c.pos}}" aria-describedby="lay-hint" aria-pressed="{{c.picked}}" title="Drag, or click then pick a spot">
+                <svg viewBox="0 0 8 14" fill="var(--muted)" aria-hidden="true" style="width: 7px; height: 12px"><circle cx="2" cy="2" r="1.4"></circle><circle cx="6" cy="2" r="1.4"></circle><circle cx="2" cy="7" r="1.4"></circle><circle cx="6" cy="7" r="1.4"></circle><circle cx="2" cy="12" r="1.4"></circle><circle cx="6" cy="12" r="1.4"></circle></svg>
+                <span>{{c.short}}</span>
+              </button>
+              <button type="button" class="lay-x" onClick="{{c.remove}}" aria-label="Remove {{c.name}} from the dock" title="Remove from dock">
+                <svg viewBox="{{I.close.vb}}" fill="var(--icon)" aria-hidden="true" style="width: 9px; height: 9px"><path d="{{I.close.d}}"></path></svg>
+              </button>
+            </div>
+          </sc-if>
+          <fieldset class="card-body" disabled="{{editing}}" aria-hidden="{{editing}}">
+            <sc-if value="{{c.isAnchor}}" hint-placeholder-val="{{ true }}">
+            <section style="padding: 8px 9px 10px; display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid var(--line)">
+              <h2 style="text-align: center">Anchor Point</h2>
+              <div class="tiles anchor-tiles" role="group" aria-label="Anchor point" aria-describedby="anchor-hint"><span id="anchor-hint" class="sr-only">Shift-click aligns to the comp. Option/Alt-click aligns to the selection.</span>
+                  <sc-for list="{{anchors}}" as="a" hint-placeholder-count="9">
+                    <button type="button" onClick="{{a.run}}" aria-label="{{a.label}}" title="{{a.tip}}" style="aspect-ratio: 1; max-height: 44px">
+                      <svg viewBox="{{a.vb}}" fill="{{a.c}}" aria-hidden="true" style="width: 22px; height: 22px"><path d="{{a.d}}"></path></svg>
+                    </button>
+                  </sc-for>
+              </div>
+            </section>
+          </sc-if>
+          <sc-if value="{{c.isLayer}}" hint-placeholder-val="{{ true }}">
+            <section style="padding: 8px 9px 10px; display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid var(--line)">
+              <h2 style="text-align: center">Layer</h2>
+              <div class="tiles layer-tiles" role="group" aria-label="Layer">
+                  <sc-for list="{{layers}}" as="t" hint-placeholder-count="6">
+                    <button type="button" onClick="{{t.run}}" aria-label="{{t.label}}" aria-expanded="{{t.exp}}" title="{{t.label}}: {{t.tip}}" style="aspect-ratio: 1; max-height: 44px; {{t.s}}">
+                      <svg viewBox="{{t.vb}}" fill="{{t.c}}" aria-hidden="true" style="width: 22px; height: 22px"><path d="{{t.d}}"></path><path d="{{t.gd}}" fill-opacity=".5"></path><path d="{{t.sd}}" fill="none" stroke="{{t.c}}" stroke-width="{{t.sw}}"></path></svg>
+                    </button>
+                  </sc-for>
+                  <button type="button" class="solid-tile" onClick="{{pickSolid}}" onPointerMove="{{peekSolid}}" aria-label="Solid colour" title="Solid colour: recolour selected solids" style="aspect-ratio: 1; max-height: 44px">
+                    <svg viewBox="{{I.solid.vb}}" fill="{{I.solid.c}}" aria-hidden="true" style="width: 22px; height: 22px"><path d="{{I.solid.d}}"></path><path d="M10 5.6C10 5.6 7 9.4 7 12A3 3 0 0 0 13 12C13 9.4 10 5.6 10 5.6Z" fill="{{solidHex}}"></path></svg>
+                  </button>
+              </div>
+            </section>
+            <sc-if value="{{resizeOpen}}" hint-placeholder-val="{{ false }}">
+              <section aria-label="Resize comp" onKeyDown="{{resizeKey}}" style="padding: 8px 9px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; background: var(--card)">
+                <div style="display: flex; align-items: center; gap: 6px">
+                  <h2>Resize comp</h2>
+                  <span role="status" style="flex: 1; color: var(--muted); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{resizeStatus}}</span>
+                  <button type="button" class="bare" onClick="{{closeResize}}" aria-label="Close resize" style="width: 24px; height: 24px; color: var(--muted); font-size: 14px">×</button>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
+                  <sc-for list="{{presets}}" as="r" hint-placeholder-count="3">
+                    <button type="button" onClick="{{r.pick}}" aria-pressed="{{r.on}}" title="Resize to {{r.dims}}" style="height: 36px; flex-direction: column; gap: 1px; {{r.s}}">
+                      <span style="font-weight: 600">{{r.label}}</span>
+                      <span style="font-size: 10px; opacity: .75">{{r.dims}}</span>
+                    </button>
+                  </sc-for>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px">
+                  <label class="chk" style="flex: 1; display: flex; align-items: center; gap: 6px; color: var(--h2)"><input type="checkbox" checked="{{scaleNested}}" onChange="{{toggleNested}}"> Scale nested layers to fit</label>
+                  <button type="button" onClick="{{undoResize}}" disabled="{{undoOff}}" title="Undo the last resize" style="height: 24px; padding: 0 9px">↶ Undo</button>
+                </div>
+              </section>
+            </sc-if>
+          </sc-if>
+            <sc-if value="{{c.isAlign}}" hint-placeholder-val="{{ false }}">
+            <section style="padding: 8px 9px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px">
+              <div style="display: flex; align-items: center; gap: 6px">
+                <h2 style="margin-right: auto">Align</h2>
+                <span style="color: var(--muted)">Align to</span>
+                <div style="display: flex; gap: 2px; padding: 2px; background: var(--seg); border: 1px solid var(--btn-line); border-radius: 4px">
+                  <sc-for list="{{alignTo}}" as="m" hint-placeholder-count="2">
+                    <button type="button" onClick="{{m.pick}}" aria-pressed="{{m.on}}" title="{{m.tip}}" style="height: 20px; padding: 0 8px; border: 0; border-radius: 2px; font-size: 10.5px; {{m.s}}">{{m.label}}</button>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px">
+                <sc-for list="{{aligns}}" as="t" hint-placeholder-count="7">
+                  <button type="button" onClick="{{t.run}}" aria-label="{{t.label}}" title="{{t.label}}: {{t.tip}}" style="height: 28px">
+                    <svg viewBox="{{t.vb}}" fill="{{t.c}}" aria-hidden="true" style="width: 20px; height: 20px"><path d="{{t.d}}"></path></svg>
+                  </button>
+                </sc-for>
+              </div>
+              <button type="button" class="bare" onClick="{{toggleDist}}" aria-expanded="{{distOpen}}" title="Show or hide distribute" style="justify-content: space-between; height: 20px; padding: 0; color: var(--h2); font-weight: 600">
+                <span>Distribute</span>
+                <svg viewBox="{{I.caret.vb}}" width="12" height="12" fill="{{I.caret.c}}" aria-hidden="true" style="transform: {{distChev}}"><path d="{{I.caret.d}}"></path></svg>
+              </button>
+              <sc-if value="{{distOpen}}" hint-placeholder-val="{{ true }}">
+                <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px">
+                  <sc-for list="{{dists}}" as="t" hint-placeholder-count="6">
+                    <button type="button" onClick="{{t.run}}" aria-label="{{t.label}}" title="{{t.label}}: {{t.tip}}" style="height: 28px">
+                      <svg viewBox="{{t.vb}}" fill="{{t.c}}" aria-hidden="true" style="width: 20px; height: 20px"><path d="{{t.d}}"></path></svg>
+                    </button>
+                  </sc-for>
+                </div>
+              </sc-if>
+            </section>
+
+
+            </sc-if>
+            <sc-if value="{{c.isEdit}}" hint-placeholder-val="{{ false }}">
+            <section style="padding: 8px 9px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px">
+              <div style="display: grid; grid-template-columns: 29px minmax(0, 1fr); gap: 4px; align-items: center">
+                <h2>Edit</h2>
+                <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px">
+                  <sc-for list="{{edits}}" as="t" hint-placeholder-count="4">
+                    <button type="button" onClick="{{t.run}}" aria-label="{{t.label}}" title="{{t.label}}: {{t.tip}}" style="height: 28px">
+                      <svg viewBox="{{t.vb}}" fill="{{t.c}}" aria-hidden="true" style="width: 20px; height: 20px"><path d="{{t.d}}"></path><path d="{{t.gd}}" fill-opacity=".5"></path><path d="{{t.sd}}" fill="none" stroke="{{t.c}}" stroke-width="{{t.sw}}" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                    </button>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="display: flex; gap: 2px; padding: 2px; background: var(--seg); border: 1px solid var(--btn-line); border-radius: 4px">
+                <sc-for list="{{splitModes}}" as="m" hint-placeholder-count="3">
+                  <button type="button" onClick="{{m.pick}}" aria-pressed="{{m.on}}" title="{{m.tip}}" style="flex: 1; height: 22px; border: 0; border-radius: 2px; font-size: 11px; {{m.s}}">{{m.label}}</button>
+                </sc-for>
+              </div>
+              <button type="button" onClick="{{split.run}}" title="{{splitTip}}" style="height: 28px; gap: 8px">
+                <svg viewBox="{{I.cut.vb}}" fill="{{I.cut.c}}" aria-hidden="true" style="width: 18px; height: 18px"><path d="{{I.cut.d}}"></path></svg>
+                <span style="font-size: 11.5px">{{splitLabel}}</span>
+              </button>
+            </section>
+
+
+            </sc-if>
+            <sc-if value="{{c.isTiming}}" hint-placeholder-val="{{ false }}">
+            <section style="padding: 8px 9px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px">
+              <div style="display: flex; align-items: center; gap: 6px">
+                <h2 style="margin-right: auto">Timing</h2>
+                <label style="display: flex; align-items: center; gap: 5px; color: var(--muted)">Offset <input type="number" value="{{offset}}" onChange="{{onOffset}}" aria-label="Offset in frames" title="Frames between layers" style="width: 32px; height: 22px; box-sizing: border-box; text-align: center" class="field"></label>
+                <label style="display: flex; align-items: center; gap: 5px; color: var(--muted)">Step <input type="number" value="{{step}}" onChange="{{onStep}}" aria-label="Sequence step" title="Layers per step" style="width: 32px; height: 22px; box-sizing: border-box; text-align: center" class="field"></label>
+              </div>
+              <div style="display: flex; gap: 4px">
+                <button type="button" onClick="{{seq.run}}" title="{{seqTip}}" style="flex: 1; height: 28px; justify-content: flex-start; padding: 0 8px; gap: 8px">
+                  <svg viewBox="{{I.sequence.vb}}" fill="{{I.sequence.c}}" aria-hidden="true" style="width: 20px; height: 20px"><path d="{{I.sequence.d}}"></path><path d="{{I.sequence.sd}}" fill="none" stroke="{{I.sequence.c}}" stroke-width="{{I.sequence.sw}}" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                  <span>Sequence</span>
+                </button>
+                <button type="button" onClick="{{arrange.run}}" aria-label="Arrange to playhead" title="Arrange to playhead: start layers at the playhead" style="width: 36px; height: 28px">
+                  <svg viewBox="{{I.arrange.vb}}" fill="{{I.arrange.c}}" aria-hidden="true" style="width: 20px; height: 20px"><path d="{{I.arrange.d}}"></path><path d="{{I.arrange.sd}}" fill="none" stroke="{{I.arrange.c}}" stroke-width="{{I.arrange.sw}}" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                </button>
+                <button type="button" onClick="{{cycleDir}}" aria-label="{{dirLabel}}" title="{{dirLabel}}" style="width: 36px; height: 28px">
+                  <svg viewBox="{{dirIcon.vb}}" fill="{{dirIcon.c}}" aria-hidden="true" style="width: 20px; height: 20px"><path d="{{dirIcon.d}}"></path><path d="{{dirIcon.sd}}" fill="none" stroke="{{dirIcon.c}}" stroke-width="{{dirIcon.sw}}" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                </button>
+              </div>
+            </section>
+
+            </sc-if>
+            <sc-if value="{{c.isMore}}" hint-placeholder-val="{{ false }}">
+            <section style="border-bottom: 1px solid var(--line)">
+              <button type="button" class="bare" onClick="{{toggleMore}}" aria-expanded="{{moreOpen}}" title="Paste Image and Screenshot" style="width: 100%; height: 26px; justify-content: flex-start; gap: 8px; padding: 0">
+                <svg viewBox="{{I.more.vb}}" fill="{{I.more.c}}" aria-hidden="true" style="width: 18px; height: 18px"><path d="{{I.more.d}}"></path></svg>
+                <span style="flex: 1; text-align: left; font-size: 11.5px">More tools</span>
+                <svg viewBox="{{I.caret.vb}}" width="12" height="12" fill="{{I.caret.c}}" aria-hidden="true" style="transform: {{moreChev}}"><path d="{{I.caret.d}}"></path></svg>
+              </button>
+              <sc-if value="{{moreOpen}}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 4px">
+                  <sc-for list="{{utils}}" as="t" hint-placeholder-count="2">
+                    <div style="display: flex; gap: 4px">
+                      <button type="button" onClick="{{t.run}}" title="{{t.tip}}" style="flex: 1; height: 28px; justify-content: flex-start; padding: 0 8px; gap: 8px">
+                        <svg viewBox="{{t.vb}}" fill="{{t.c}}" aria-hidden="true" style="width: 20px; height: 20px"><path d="{{t.d}}"></path></svg>
+                        <span style="flex: 1; text-align: left">{{t.label}}</span>
+                      </button>
+                      <button type="button" onClick="{{t.pickFolder}}" aria-label="Select folder for {{t.label}}" title="Where {{t.label}} saves PNGs" style="height: 28px; padding: 0 8px; gap: 5px; color: var(--muted)">
+                        <svg viewBox="{{I.folder.vb}}" fill="{{I.folder.c}}" aria-hidden="true" style="width: 14px; height: 14px"><path d="{{I.folder.d}}"></path></svg>
+                        <span>Select folder</span>
+                      </button>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+            </section>
+
+            </sc-if>
+          </fieldset>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; {{footS}}">
+      <sc-if value="{{tabEmpty}}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 18px 8px 6px; text-align: center; display: flex; flex-direction: column; gap: 4px">
+          <h2 style="font-size: 12px; color: var(--text)">The dock is empty</h2>
+          <span style="color: var(--muted); line-height: 1.45">Open Edit layout to add tools.</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{showAdd}}" hint-placeholder-val="{{ false }}">
+        <div class="add-pick" role="group" aria-label="Add a tool" onKeyDown="{{editKey}}" style="display: flex; flex-direction: column; gap: 4px; padding: 6px; background: var(--card); border: 1px solid var(--pop-line); border-radius: 6px">
+          <div style="display: flex; align-items: center; height: 24px; padding-left: 4px">
+            <h2 style="margin-right: auto">Add a tool</h2>
+          </div>
+          <sc-for list="{{avail}}" as="c" hint-placeholder-count="3">
+            <button type="button" class="add-tool" onClick="{{c.add}}" style="height: 40px; justify-content: flex-start; gap: 9px; padding: 0 9px">
+              <svg viewBox="{{c.icon.vb}}" fill="{{c.icon.c}}" aria-hidden="true" style="width: 16px; height: 16px; flex: none"><path d="{{c.icon.d}}"></path><path d="{{c.icon.sd}}" fill="none" stroke="{{c.icon.c}}" stroke-width="{{c.icon.sw}}" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0">
+                <span style="font-size: 11.5px">{{c.name}}</span>
+                <span style="color: var(--muted); font-size: 10px; overflow: hidden; text-overflow: ellipsis; max-width: 100%">{{c.desc}}</span>
+              </span>
+            </button>
+          </sc-for>
+          <sc-if value="{{allAdded}}" hint-placeholder-val="{{ false }}">
+            <span style="color: var(--muted); padding: 6px 4px">Every tool is already in the dock.</span>
+          </sc-if>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+
+
+
+  
+
+  <sc-if value="{{spOpen}}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" onClick="{{sp.cancel}}" style="position: absolute; inset: 0; z-index: 4; background: rgba(0,0,0,.45)"></div>
+    <div class="sp" role="dialog" aria-modal="true" aria-label="Solid colour" onKeyDown="{{sp.key}}" style="position: absolute; z-index: 5; top: 36px; left: 8px; right: 8px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: var(--pop); border: 1px solid var(--pop-line); border-radius: 6px; box-shadow: 0 8px 22px rgba(0,0,0,.5)">
+      <div style="display: flex; align-items: center; gap: 6px">
+        <strong style="flex: 1; font-size: 12px">Solid colour</strong>
+        <span style="color: var(--muted)">{{sp.count}}</span>
+        <button type="button" class="bare" onClick="{{sp.cancel}}" aria-label="Close without changing the colour" style="width: 24px; height: 24px; color: var(--muted); font-size: 14px">×</button>
+      </div>
+      <div style="display: flex; gap: 8px; height: 150px">
+        <div class="sp-sv" role="slider" tabindex="0" aria-label="Saturation and brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{sp.s}}" aria-valuetext="Saturation {{sp.s}}%, brightness {{sp.v}}%" onPointerDown="{{sp.svDown}}" onKeyDown="{{sp.svKey}}" style="position: relative; flex: 1; border-radius: 3px; background: linear-gradient(to top, #000, rgba(0,0,0,0)), linear-gradient(to right, #fff, {{sp.hueHex}})">
+          <span style="position: absolute; left: {{sp.s}}%; top: {{sp.vTop}}%; width: 10px; height: 10px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.7); pointer-events: none"></span>
+        </div>
+        <div class="sp-hue" role="slider" tabindex="0" aria-label="Hue" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="359" aria-valuenow="{{sp.h}}" aria-valuetext="{{sp.h}} degrees" onPointerDown="{{sp.hueDown}}" onKeyDown="{{sp.hueKey}}" style="position: relative; width: 16px; border-radius: 3px; background: linear-gradient(to bottom, #f00, #f0f, #00f, #0ff, #0f0, #ff0, #f00)">
+          <span style="position: absolute; left: -3px; right: -3px; top: {{sp.hTop}}%; height: 4px; margin-top: -3px; border: 1px solid #fff; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.7); pointer-events: none"></span>
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: stretch">
+        <div style="width: 40px; flex: none; display: flex; flex-direction: column; border: 1px solid var(--field-line); border-radius: 3px; overflow: hidden">
+          <span title="New colour" style="flex: 1; background: {{sp.newHex}}"></span>
+          <button type="button" class="bare" onClick="{{sp.restore}}" aria-label="Go back to the original colour {{sp.old}}" title="Original colour: click to go back" style="flex: 1; border-radius: 0; background: {{sp.old}}"></button>
+        </div>
+        <div class="sp-fields">
+          <label><span>H</span><input value="{{sp.h}}" onCommit="{{sp.setH}}" inputmode="numeric" aria-label="Hue, degrees"></label>
+          <label><span>S</span><input value="{{sp.s}}" onCommit="{{sp.setS}}" inputmode="numeric" aria-label="Saturation, percent"></label>
+          <label><span>B</span><input value="{{sp.v}}" onCommit="{{sp.setV}}" inputmode="numeric" aria-label="Brightness, percent"></label>
+          <label><span>R</span><input value="{{sp.r}}" onCommit="{{sp.setR}}" inputmode="numeric" aria-label="Red, 0 to 255"></label>
+          <label><span>G</span><input value="{{sp.g}}" onCommit="{{sp.setG}}" inputmode="numeric" aria-label="Green, 0 to 255"></label>
+          <label><span>B</span><input value="{{sp.b}}" onCommit="{{sp.setB}}" inputmode="numeric" aria-label="Blue, 0 to 255"></label>
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center">
+        <label class="sp-hex"><span>#</span><input value="{{sp.hex}}" onCommit="{{sp.setHex}}" onKeyDown="{{sp.hexKey}}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Hex colour"></label>
+        <sc-if value="{{sp.eyedrop}}" hint-placeholder-val="{{ true }}">
+          <button type="button" class="bare" onClick="{{sp.pick}}" aria-label="Pick a colour from the screen" title="Pick a colour from the screen" style="width: 28px; height: 28px; flex: none; color: var(--icon)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 16px; height: 16px"><path d="M14.5 4.5l5 5M17 2.8a2.1 2.1 0 0 1 3 3l-3 3-3-3zM14 6.8L5 15.8V19h3.2l9-9"></path></svg>
+          </button>
+        </sc-if>
+        <label class="chk" style="margin-left: auto; display: flex; align-items: center; gap: 6px"><input type="checkbox" checked="{{sp.preview}}" onChange="{{sp.togglePreview}}"><span>Preview</span></label>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <button type="button" onClick="{{sp.cancel}}" style="flex: 1; height: 28px; background: transparent; border: 1px solid var(--pop-line); border-radius: 4px; color: var(--text)">Cancel</button>
+        <button type="button" onClick="{{sp.ok}}" style="flex: 1; height: 28px; background: {{accent}}; border: 1px solid {{accent}}; border-radius: 4px; color: var(--on-accent); font-weight: 700">OK</button>
+      </div>
+    </div>
+  </sc-if>
+  <div role="status" aria-live="polite" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap">{{toast}}</div>
+  <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="position: absolute; z-index: 6; left: 9px; right: 9px; bottom: 9px; padding: 8px 10px; line-height: 1.4; background: var(--toast); border: 1px solid {{toastBorder}}; border-radius: 6px; font-size: 11px">{{toast}}</div>
+  </sc-if>
+</div>
+</template>
+<script src="icons.js"></script>
+<script src="updates.js"></script>
+<script src="layout.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>
