@@ -32,7 +32,7 @@ The top bar shows how much disk cache After Effects is using and clears it with 
 
 ## Install
 
-1. Download `SatSet-Dock-<version>.zxp` from [Releases](../../releases).
+1. Download `SatSet-Dock-<version>.zxp` from [Releases](../../releases), or from the [`dist`](dist) folder.
 2. Install it with a ZXP installer.
 3. Restart After Effects and open the panel from Window › Extensions › SatSet Dock.
 
@@ -47,7 +47,7 @@ The signing key stays outside the repo, in `../signing/` (or the folder named by
 
 1. `python3 tools/release.py 1.0.1 "What changed, one line"`
    This sets the version everywhere, builds `dist/SatSet-Dock-1.0.1.zxp` and writes `latest.json`.
-2. Commit everything except `latest.json`, tag `v1.0.1` and push.
+2. Delete the previous `.zxp` from `dist/`, commit everything except `latest.json`, tag `v1.0.1` and push.
 3. On GitHub, publish a release for the tag and attach the `.zxp`.
 4. Commit and push `latest.json`. Docks see the update within a day.
 

@@ -1,4 +1,4 @@
-SatSet Dock 3.0 uses seven icons from Phosphor Icons (Fill weight), some of them
+SatSet Dock uses seven icons from Phosphor Icons (Fill weight), some of them
 resized or recoloured: precomp (stack), clone (copy), null, split into words
 (scissors), check for updates (arrow-clockwise), clear cache (broom) and edit
 layout (layout). https://phosphoricons.com

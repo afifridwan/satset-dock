@@ -1,5 +1,6 @@
-# Built packages are attached to GitHub releases, not committed.
-dist/
+# The current .zxp is committed so it can be downloaded from the repo as well as from Releases.
+dist/*
+!dist/*.zxp
 # The signing key must never enter the repo.
 signing/
 *.key

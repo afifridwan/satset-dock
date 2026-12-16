@@ -1,5 +1,5 @@
 'use strict';
-// SatSet Dock 3.0 panel: state and actions. Markup lives in index.html, rendering in layout.js.
+// SatSet Dock panel: state and actions. Markup lives in index.html, rendering in layout.js.
 const hsvRgb = (h, s, v) => {
   s /= 100; v /= 100;
   const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
