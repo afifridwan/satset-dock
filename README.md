@@ -1,5 +1,7 @@
 # SatSet Dock
 
+![SatSet Dock: anchor point, layer, align, edit and timing tools in one After Effects panel](assets/thumbnail.jpg)
+
 An After Effects panel (CEP, After Effects 25 and later) with anchor point, layer, alignment, edit and timing tools.
 
 ## Install
@@ -29,3 +31,4 @@ Pushing `latest.json` before the release exists would send people to a missing p
 - `tools/release.py`: versioning, packaging and the signed update notice
 - `tools/sign_zxp.py`: builds a signed `.zxp` without Adobe's ZXPSignCmd
 - `tools/repo.json`: the GitHub owner and repo the dock checks
+- `assets/thumbnail.html`: source of the README image; serve the repo folder and capture it at 1920×1080
