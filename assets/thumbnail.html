@@ -30,7 +30,7 @@
   .device {
     width: 452px; height: 724px; border-radius: 30px; padding: 14px; box-sizing: border-box;
     background: linear-gradient(160deg, #3a3d44, #1b1c20 60%);
-    transform: rotateY(-20deg) rotateX(8deg) rotateZ(3deg) scale(1.3);
+    transform: rotateY(-20deg) rotateX(8deg) rotateZ(3deg) scale(1.2);
     box-shadow: 0 0 0 1px rgba(255,255,255,.14) inset,
       -3px 3px 0 #2c2f35, -6px 6px 0 #26282d, -9px 9px 0 #202226, -12px 12px 0 #1a1b1f, -14px 14px 0 #141518,
       -30px 60px 90px rgba(0,0,0,.6);
@@ -48,6 +48,21 @@
     <div class="tools"><b>Anchor Point</b><b>Layer</b><b>Align</b><b>Edit</b><b>Timing</b></div>
   </section>
   <div class="foot"><strong>github.com/afifridwan/satset-dock</strong><span>v1.0.0</span></div>
-  <div class="stage"><div class="device"><div class="screen"><iframe src="../extension/index.html" scrolling="no" title="SatSet Dock panel"></iframe></div></div></div>
+  <div class="stage"><div class="device"><div class="screen"><iframe scrolling="no" title="SatSet Dock panel"></iframe></div></div></div>
+<script>
+  // Show the dock with every card open, then size the device to the dock's full height.
+  localStorage.setItem('satset-v3-state', JSON.stringify({ moreOpen: true, distOpen: true }));
+  const frame = document.querySelector('iframe'), device = document.querySelector('.device'), stage = document.querySelector('.stage');
+  frame.style.height = '1600px';
+  frame.onload = () => setTimeout(() => {
+    const list = frame.contentDocument.querySelector('[aria-label="Tools"]');
+    const h = Math.ceil(list.getBoundingClientRect().bottom) + 10;
+    frame.style.height = h + 'px';
+    device.style.height = h + 28 + 'px';
+    // Keep the tilted device centred in the right half whatever its height.
+    stage.style.top = Math.round(540 - (h + 28) / 2) + 'px';
+  }, 600);
+  frame.src = '../extension/index.html';
+</script>
 </body>
 </html>
