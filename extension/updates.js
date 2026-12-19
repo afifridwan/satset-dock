@@ -4,7 +4,7 @@
   var version = document.querySelector('meta[name="satset-version"]').content;
   var required = ['CSXS/manifest.xml', 'index.html', 'panel.css', 'icons.js', 'panel.js', 'layout.js', 'updates.js', 'jsx/host.jsx'];
   var STORE = 'satset-v3-state';
-  var KEEP = ['tab', 'layouts', 'color', 'tips', 'sound', 'alignTo', 'distOpen', 'split', 'dir', 'offset', 'step', 'moreOpen', 'scaleNested',
+  var KEEP = ['tab', 'layouts', 'color', 'tips', 'sound', 'glow', 'alignTo', 'distOpen', 'split', 'dir', 'offset', 'step', 'moreOpen', 'scaleNested',
     'solidHex'];
   var connected = false, failed = false, busy = false, peeking = false, waiting = [], saved = '', soundOn = true, players = {}, readyFns = [], reloading = false;
   var LATEST = { solidPreview: true };

@@ -108,3 +108,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg)}
 .ch .card.lay .card-body h2{visibility:hidden}
 .ch .cards.picking .card:not(.picked) .lay-face{cursor:pointer}
 .ss-tip.on{pointer-events:auto}
+/* Tool icons glow in their own colour; drop-shadow takes currentColor. */
+.ch .glow{filter:drop-shadow(0 0 3px currentColor)}
+:root[data-theme=light] .ch .glow{filter:drop-shadow(0 0 2px currentColor)}
+.ch.no-glow .glow{filter:none}

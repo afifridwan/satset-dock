@@ -1954,6 +1954,6 @@
         } catch (err) { return "ERROR:" + err.toString(); }
         finally { if (grouped) app.endUndoGroup(); }
     }
-    $.global.SatSetDockCEP = {version:"1.0.0", run:satsetRun};
+    $.global.SatSetDockCEP = {version:"1.0.1", run:satsetRun};
 
 })();

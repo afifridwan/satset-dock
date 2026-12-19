@@ -19,7 +19,7 @@ class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = { tab: 1, layouts: { 1: ['anchor', 'layer', 'align', 'edit', 'timing', 'more'] }, editing: false, adding: false, alignTo: 'comp', distOpen: true, split: 1, dir: 0, resizeOpen: false, resized: null, scaleNested: true, solidHex: '#4f7cff', moreOpen: false, offset: 3, step: 1, toast: '',
-      settingsOpen: false, color: null, tips: true, sound: true, cache: 'idle', checking: false, updateStatus: 'Last checked: not yet this session.', toastErr: false, cacheMB: '' };
+      settingsOpen: false, color: null, tips: true, sound: true, glow: true, cache: 'idle', checking: false, updateStatus: 'Last checked: not yet this session.', toastErr: false, cacheMB: '' };
     Object.assign(this.state, SatSet.load(), { sp: null });
     // Tools saved on the old tabs 2 and 3 join the single dock; tools that no longer exist are dropped.
     const saved = this.state.layouts || {}, tools = [];
@@ -357,7 +357,8 @@ class Component extends DCLogic {
       toggleSettings: () => { const on = !s.settingsOpen; this.setState({ settingsOpen: on }); if (on) this.focusFirst('[role=dialog][aria-label="Settings"]', 'button[aria-pressed="true"]'); },
       closeSettings: (e) => this.closeTo(e, 'settingsOpen', 'button[aria-label="Settings"]'),
       settingsKey: (e) => { if (e.key === 'Escape') this.closeTo(e, 'settingsOpen', 'button[aria-label="Settings"]'); },
-      tips: s.tips, sound: s.sound,
+      tips: s.tips, sound: s.sound, glow: s.glow !== false, glowCls: s.glow === false ? 'no-glow' : '',
+      toggleGlow: () => this.setState({ glow: s.glow === false }),
       toggleTips: () => this.setState({ tips: !s.tips }), toggleSound: () => this.setState({ sound: !s.sound }),
       checking: s.checking, reloadCls: s.checking ? 'spin' : '', checkLabel: s.checking ? 'Checking…' : s.updateReady ? 'Reload to update' : s.updateUrl ? 'Download update' : 'Check for updates',
       checkTip: s.updateReady ? 'Reload to update' : s.updateUrl ? 'Open the release page in your browser' : 'Check for a newer version',
@@ -372,7 +373,7 @@ class Component extends DCLogic {
         SatSet.checkUpdate((status, ready, url) => setTimeout(() => this.setState({ checking: false, updateStatus: status, updateReady: ready, updateUrl: url || '' }), Math.max(0, 1100 - (Date.now() - started))));
       },
       resetLayout: () => { this.setState({ layouts: { 1: DEFAULTS[1].slice() } }); this.say('The dock is back to its starting tools'); },
-      resetSettings: () => { this.setState({ tips: true, sound: true }); this.say('Settings reset'); },
+      resetSettings: () => { this.setState({ tips: true, sound: true, glow: true }); this.say('Settings reset'); },
       cacheIdle: s.cache === 'idle', cacheBusy: s.cache === 'busy', cacheDone: s.cache === 'done',
       cacheLabel: s.cache === 'busy' ? 'Clearing cache…' : 'Total cache: ' + (s.cacheMB || 'measuring…'),
       clearCache: () => {

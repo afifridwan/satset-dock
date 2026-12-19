@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="7.0" ExtensionBundleId="com.satset.dock" ExtensionBundleVersion="1.0.0" ExtensionBundleName="SatSet Dock">
-  <ExtensionList><Extension Id="com.satset.dock.panel" Version="1.0.0"/></ExtensionList>
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.satset.dock" ExtensionBundleVersion="1.0.1" ExtensionBundleName="SatSet Dock">
+  <ExtensionList><Extension Id="com.satset.dock.panel" Version="1.0.1"/></ExtensionList>
   <ExecutionEnvironment>
     <HostList><Host Name="AEFT" Version="[25.0,99.9]"/></HostList>
     <LocaleList><Locale Code="All"/></LocaleList>
