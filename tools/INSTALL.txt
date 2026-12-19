@@ -1,0 +1,10 @@
+Installing SatSet Dock
+
+1. Quit After Effects.
+2. Copy the com.satset.dock folder into the Adobe extensions folder:
+   macOS:   ~/Library/Application Support/Adobe/CEP/extensions/
+   Windows: %APPDATA%\Adobe\CEP\extensions\
+   Create the extensions folder if it isn't there. To update, replace the old com.satset.dock folder.
+3. Open After Effects and choose Window > Extensions > SatSet Dock.
+
+On macOS, ~/Library is hidden. In Finder, choose Go > Go to Folder and paste the path.

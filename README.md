@@ -28,27 +28,32 @@ The dock is a stack of cards. Drag them into the order you like, remove the ones
 
 **More tools.** Paste Image adds the image on your clipboard as a layer. Screenshot saves the current frame as a PNG. Each one saves into a folder you choose.
 
-The top bar shows how much disk cache After Effects is using and clears it with one click. Settings turns tooltips and sounds on or off and checks for updates.
+The top bar shows how much disk cache After Effects is using and clears it with one click. Settings turns tooltips, sounds and the icon glow on or off and checks for updates.
 
 ## Install
 
-1. Download `SatSet-Dock-<version>.zxp` from [Releases](../../releases), or from the [`dist`](dist) folder.
-2. Install it with a ZXP installer.
-3. Restart After Effects and open the panel from Window › Extensions › SatSet Dock.
+1. Download `SatSet-Dock-<version>.zip` from [Releases](../../releases), or from the [`dist`](dist) folder, and unzip it.
+2. Quit After Effects.
+3. Copy the `com.satset.dock` folder into the Adobe extensions folder, replacing any older copy:
+   - macOS: `~/Library/Application Support/Adobe/CEP/extensions/`
+   - Windows: `%APPDATA%\Adobe\CEP\extensions\`
+4. Open After Effects and choose Window › Extensions › SatSet Dock.
+
+The folder is signed, so After Effects loads it without debug mode. `INSTALL.txt` in the zip repeats these steps.
 
 ## Updates
 
 The dock reads `latest.json` from this repo's `main` branch once a day. It shows "Download update" in its settings when a newer version is out, and the button opens the release page.
-`latest.json` is signed with the same key as the `.zxp`, and the dock only believes a notice signed with that key that links to this repo's releases.
+`latest.json` is signed with the same key as the extension, and the dock only believes a notice signed with that key that links to this repo's releases.
 
 ## Making a release
 
 The signing key stays outside the repo, in `../signing/` (or the folder named by `SATSET_SIGNING`).
 
 1. `python3 tools/release.py 1.0.1 "What changed, one line"`
-   This sets the version everywhere, builds `dist/SatSet-Dock-1.0.1.zxp` and writes `latest.json`.
-2. Delete the previous `.zxp` from `dist/`, commit everything except `latest.json`, tag `v1.0.1` and push.
-3. On GitHub, publish a release for the tag and attach the `.zxp`.
+   This sets the version everywhere, builds `dist/SatSet-Dock-1.0.1.zip` and writes `latest.json`.
+2. Delete the previous `.zip` from `dist/`, commit everything except `latest.json`, tag `v1.0.1` and push.
+3. On GitHub, publish a release for the tag and attach the `.zip`.
 4. Commit and push `latest.json`. Docks see the update within a day.
 
 Pushing `latest.json` before the release exists would send people to a missing page, so it goes last.
@@ -57,6 +62,7 @@ Pushing `latest.json` before the release exists would send people to a missing p
 
 - `extension/`: the panel as installed (`CSXS/manifest.xml`, `index.html`, `panel.js`, `jsx/host.jsx`, ...)
 - `tools/release.py`: versioning, packaging and the signed update notice
-- `tools/sign_zxp.py`: builds a signed `.zxp` without Adobe's ZXPSignCmd
+- `tools/sign_zxp.py`: signs the extension without Adobe's ZXPSignCmd
+- `tools/INSTALL.txt`: the install steps packed into each `.zip`
 - `tools/repo.json`: the GitHub owner and repo the dock checks
 - `assets/thumbnail.html`: source of the README image; serve the repo folder and capture it at 1920×1080

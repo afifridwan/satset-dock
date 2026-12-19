@@ -1,10 +1,11 @@
 """Cut a SatSet Dock release: python3 tools/release.py 1.0.1 "What changed, one line".
 
-Sets the version everywhere, refreshes the installed-file inventory, builds the signed .zxp in dist/
+Sets the version everywhere, refreshes the installed-file inventory, builds dist/SatSet-Dock-<version>.zip
 and writes latest.json, the signed feed the dock reads to learn about new versions.
+The .zip holds the signed extension folder, since GitHub releases won't take a .zxp.
 The signing key lives outside the repo, in ../signing/ by default; never commit it.
 """
-import base64, hashlib, json, os, re, subprocess, sys
+import base64, hashlib, json, os, re, subprocess, sys, tempfile, zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sign_zxp import sign
 
@@ -46,19 +47,27 @@ def main():
     open(inv_path, 'w').write(json.dumps(inv, indent=2) + '\n')
 
     os.makedirs(os.path.join(ROOT, 'dist'), exist_ok=True)
-    zxp = os.path.join(ROOT, 'dist', 'SatSet-Dock-%s.zxp' % version)
-    sign(EXT, KEY, CERT, zxp)
+    out = os.path.join(ROOT, 'dist', 'SatSet-Dock-%s.zip' % version)
+    with tempfile.TemporaryDirectory() as tmp:
+        zxp = os.path.join(tmp, 'dock.zxp')
+        sign(EXT, KEY, CERT, zxp)
+        # Same bytes as the .zxp, so the folder keeps its signature and AE loads it without debug mode.
+        with zipfile.ZipFile(zxp) as src, zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as dst:
+            for item in src.infolist():
+                if not item.filename.endswith('/'):
+                    dst.writestr('com.satset.dock/' + item.filename, src.read(item.filename))
+            dst.write(os.path.join(ROOT, 'tools', 'INSTALL.txt'), 'INSTALL.txt')
 
     # The payload is signed as exact bytes, so the dock verifies what it parses.
     page = 'https://github.com/%s/%s/releases/tag/v%s' % (REPO['owner'], REPO['repo'], version)
     payload = json.dumps({'version': version, 'url': page, 'notes': notes,
-                          'sha256': hashlib.sha256(open(zxp, 'rb').read()).hexdigest()}, separators=(',', ':')).encode()
+                          'sha256': hashlib.sha256(open(out, 'rb').read()).hexdigest()}, separators=(',', ':')).encode()
     sig = subprocess.run(['openssl', 'dgst', '-sha256', '-sign', KEY], input=payload, capture_output=True, check=True).stdout
     feed = {'payload': base64.b64encode(payload).decode(), 'sig': base64.b64encode(sig).decode()}
     open(os.path.join(ROOT, 'latest.json'), 'w').write(json.dumps(feed, indent=2) + '\n')
 
-    print('Built', os.path.relpath(zxp, ROOT), 'and latest.json for v' + version)
-    print('Next: commit, tag v%s, publish a GitHub release with the .zxp, then push latest.json.' % version)
+    print('Built', os.path.relpath(out, ROOT), 'and latest.json for v' + version)
+    print('Next: commit, tag v%s, publish a GitHub release with the .zip, then push latest.json.' % version)
 
 
 if __name__ == '__main__':

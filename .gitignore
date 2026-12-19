@@ -1,6 +1,6 @@
-# The current .zxp is committed so it can be downloaded from the repo as well as from Releases.
+# The current .zip is committed so it can be downloaded from the repo as well as from Releases.
 dist/*
-!dist/*.zxp
+!dist/*.zip
 # The signing key must never enter the repo.
 signing/
 *.key
