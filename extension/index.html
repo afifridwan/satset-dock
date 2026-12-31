@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="satset-version" content="1.0.1">
+<meta name="satset-version" content="1.0.2">
 <title>SatSet Dock</title>
 <link rel="stylesheet" href="panel.css">
 </head>
@@ -72,6 +72,25 @@
       <button type="button" class="lay-done" onClick="{{doneEditing}}" style="height: 24px; padding: 0 12px; background: {{accent}}; border-color: {{accent}}; color: var(--on-accent); font-weight: 600">Done</button>
     </div>
     </sc-if>
+    <sc-if value="{{showUpdate}}" hint-placeholder-val="{{ false }}">
+      <section class="upd-banner" aria-label="Update available" style="margin: 8px 8px 0; padding: 10px; display: flex; flex-direction: column; gap: 8px; background: var(--pop); border: 1px solid var(--accent-ink); border-radius: 12px">
+        <div style="display: flex; align-items: flex-start; gap: 8px">
+          <svg viewBox="{{I.bell.vb}}" fill="var(--accent-ink)" aria-hidden="true" style="width: 18px; height: 18px; flex: none; margin-top: 1px"><path d="{{I.bell.d}}"></path></svg>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; line-height: 1.4">
+            <strong style="font-size: 12px">{{bannerTitle}}</strong>
+            <span style="color: var(--muted); font-size: 11px; white-space: normal">{{bannerNote}}</span>
+            <span style="color: var(--muted); font-size: 11px">{{bannerMeta}}</span>
+          </div>
+        </div>
+        <div style="display: flex; gap: 6px">
+          <button type="button" onClick="{{bannerGo}}" aria-busy="{{installing}}" style="flex: 1; height: 28px; gap: 8px; background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600">
+            <sc-if value="{{installing}}" hint-placeholder-val="{{ false }}"><svg class="spin" viewBox="0 0 20 20" aria-hidden="true" style="width: 14px; height: 14px"><circle cx="10" cy="10" r="7" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2.5"></circle><circle class="arc" cx="10" cy="10" r="7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"></circle></svg></sc-if>
+            <span>{{bannerLabel}}</span>
+          </button>
+          <sc-if value="{{idle}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{skipBanner}}" style="height: 28px; padding: 0 12px">Not now</button></sc-if>
+        </div>
+      </section>
+    </sc-if>
     <div role="list" aria-label="Tools" class="cards {{listCls}}">
       <sc-for list="{{cards}}" as="c" hint-placeholder-count="5">
         <div role="listitem" data-card="{{c.id}}" aria-label="{{c.name}}" class="{{c.cls}}" style="{{c.dragS}}">
@@ -113,6 +132,19 @@
                   </button>
               </div>
             </section>
+            <sc-if value="{{dupOpen}}" hint-placeholder-val="{{ false }}">
+              <section aria-label="Duplicate comp" onKeyDown="{{dupKey}}" style="padding: 8px 9px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; background: var(--card)">
+                <div style="display: flex; align-items: center; gap: 6px">
+                  <h2 style="flex: 1">Duplicate comp</h2>
+                  <button type="button" class="bare" onClick="{{closeDup}}" aria-label="Close duplicate" style="width: 24px; height: 24px; color: var(--muted); font-size: 14px">×</button>
+                </div>
+                <span id="dup-hint" style="color: var(--muted); line-height: 1.4">Select a comp in the Project panel, or a precomp layer.</span>
+                <div style="display: flex; align-items: center; gap: 8px">
+                  <label style="display: flex; align-items: center; gap: 5px; color: var(--muted)">Copies <input type="number" min="1" max="50" value="{{dupCopies}}" onChange="{{onCopies}}" aria-describedby="dup-hint" style="width: 40px; height: 26px; box-sizing: border-box; text-align: center" class="field"></label>
+                  <button type="button" onClick="{{runDup}}" style="flex: 1; height: 26px; background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600">Duplicate</button>
+                </div>
+              </section>
+            </sc-if>
             <sc-if value="{{resizeOpen}}" hint-placeholder-val="{{ false }}">
               <section aria-label="Resize comp" onKeyDown="{{resizeKey}}" style="padding: 8px 9px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; background: var(--card)">
                 <div style="display: flex; align-items: center; gap: 6px">

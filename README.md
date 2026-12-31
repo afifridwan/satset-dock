@@ -12,7 +12,7 @@ The dock is a stack of cards. Drag them into the order you like, remove the ones
 
 **Layer.**
 - Precomp nests the selection in a new comp, and Uncomp unpacks a precomp into the current comp.
-- Clone copies a precomp along with its own source, so editing the copy leaves the original alone.
+- Duplicate Comp copies a comp with every comp inside it, as many times as you ask. Main, Intro and Logo become Main 01, Intro 01 and Logo 01, and editing one set leaves the others alone.
 - To Shape turns text or vector layers into shape layers.
 - Null parents the selection to a new null at the playhead.
 - Crop Comp trims a precomp to its content.
@@ -43,8 +43,9 @@ The folder is signed, so After Effects loads it without debug mode. `INSTALL.txt
 
 ## Updates
 
-The dock reads `latest.json` from this repo's `main` branch once a day. It shows "Download update" in its settings when a newer version is out, and the button opens the release page.
-`latest.json` is signed with the same key as the extension, and the dock only believes a notice signed with that key that links to this repo's releases.
+The dock reads `latest.json` from this repo's `main` branch once a day. When a newer version is out, a banner shows the notes from the latest GitHub release. Download update fetches the zip, installs it and restarts the dock. This needs "Allow Scripts to Write Files and Access Network" turned on in After Effects.
+Version 1.0.1 and older open the release page instead, so install 1.0.2 by hand once.
+`latest.json` is signed with the same key as the extension, and the dock only installs a zip whose hash matches that notice.
 
 ## Making a release
 
@@ -53,7 +54,7 @@ The signing key stays outside the repo, in `../signing/` (or the folder named by
 1. `python3 tools/release.py 1.0.1 "What changed, one line"`
    This sets the version everywhere, builds `dist/SatSet-Dock-1.0.1.zip` and writes `latest.json`.
 2. Delete the previous `.zip` from `dist/`, commit everything except `latest.json`, tag `v1.0.1` and push.
-3. On GitHub, publish a release for the tag and attach the `.zip`.
+3. On GitHub, publish a release for the tag, name it `v1.0.1` and attach the `.zip`. Its notes appear in the dock's banner.
 4. Commit and push `latest.json`. Docks see the update within a day.
 
 Pushing `latest.json` before the release exists would send people to a missing page, so it goes last.

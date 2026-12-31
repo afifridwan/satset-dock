@@ -263,29 +263,131 @@
         comp.layers.precompose(indices, uniqueProjectName(base), true);
     }
 
-    function clonePrecomps() {
-        var comp = activeComp(), layers = selectedLayers(comp, 1);
-        for (var i = 0; i < layers.length; i++) {
-            if (layers[i].locked) throw new Error('Unlock "' + layers[i].name + '" first.');
-            if (!(layers[i].source instanceof CompItem)) throw new Error('"' + layers[i].name + '" is not a precomposition.');
+    // The comp and every comp nested inside it, each listed once.
+    function collectComps(comp, list, seen) {
+        if (seen[comp.id]) return;
+        seen[comp.id] = true;
+        list.push(comp);
+        for (var i = 1; i <= comp.numLayers; i++) {
+            var source = comp.layer(i).source;
+            if (source instanceof CompItem) collectComps(source, list, seen);
         }
-        var copies = [], sources = [];
+    }
+
+    // "Main 01" counts on from "Main"; two comps that would end up with the same base keep their full names.
+    function copyBases(originals) {
+        var bases = [], count = {}, i;
+        for (i = 0; i < originals.length; i++) {
+            bases[i] = originals[i].name.replace(/ \d\d$/, "");
+            count["n:" + bases[i]] = (count["n:" + bases[i]] || 0) + 1;
+        }
+        for (i = 0; i < originals.length; i++) if (count["n:" + bases[i]] > 1) bases[i] = originals[i].name;
+        return bases;
+    }
+
+    function pointExpressionsAtCopies(group, names) {
+        var count = 0, i;
         try {
-            for (var j = 0; j < layers.length; j++) {
-                var source = layers[j].source.duplicate();
-                sources.push(source);
-                source.name = uniqueProjectName(layers[j].source.name + " Copy");
-                var copy = layers[j].duplicate();
-                copies.push(copy);
-                copy.replaceSource(source, false);
+            if (group.canSetExpression && group.expression) {
+                var was = group.expression, enabled = group.expressionEnabled;
+                var now = was.replace(/\bcomp\(\s*(["'])(.*?)\1\s*\)/g, function (all, quote, name) {
+                    return names["n:" + name] ? "comp(" + quote + names["n:" + name] + quote + ")" : all;
+                });
+                if (now !== was) { group.expression = now; if (!enabled) group.expressionEnabled = false; }
+            }
+        } catch (ignore) {}
+        try { count = group.numProperties || 0; } catch (ignore2) {}
+        for (i = 1; i <= count; i++) {
+            var child = null;
+            try { child = group.property(i); } catch (ignore3) {}
+            if (child) pointExpressionsAtCopies(child, names);
+        }
+    }
+
+    function swapSource(layer, source) {
+        var locked = layer.locked;
+        if (locked) layer.locked = false;
+        try { layer.replaceSource(source, false); }
+        finally { if (locked) layer.locked = true; }
+    }
+
+    // Copies comps with everything nested inside, so an edit in one set never reaches another.
+    // Selected precomp layers come first; otherwise it uses the comps selected in the Project panel.
+    function duplicateComps(copies) {
+        if (!isFinite(copies) || Math.floor(copies) !== copies || copies < 1 || copies > 50) throw new Error("Copies must be a whole number from 1 to 50.");
+        var active = app.project.activeItem, layers = [], tops = [], i, j, n;
+        if (active instanceof CompItem) {
+            var picked = active.selectedLayers;
+            for (i = 0; i < picked.length; i++) if (picked[i].source instanceof CompItem) layers.push(picked[i]);
+        }
+        for (i = 0; i < layers.length; i++) {
+            if (layers[i].locked) throw new Error('Unlock "' + layers[i].name + '" first.');
+            tops.push(layers[i].source);
+        }
+        if (!tops.length) {
+            var selection = app.project.selection;
+            for (i = 0; i < selection.length; i++) if (selection[i] instanceof CompItem) tops.push(selection[i]);
+        }
+        if (!tops.length && active instanceof CompItem && !active.selectedLayers.length) tops.push(active);
+        if (!tops.length) throw new Error("Select a comp in the Project panel, or a precomp layer in the timeline.");
+
+        var originals = [], seen = {};
+        for (i = 0; i < tops.length; i++) collectComps(tops[i], originals, seen);
+        var bases = copyBases(originals), taken = {}, made = [], newLayers = [], newTops = [], number = 0;
+        for (i = 1; i <= app.project.numItems; i++) taken["n:" + app.project.item(i).name] = true;
+
+        try {
+            var above = layers.slice(0);
+            for (n = 0; n < copies; n++) {
+                // One free number for the whole set, so Main 03 always holds Intro 03 and Logo 03.
+                var suffix, free = false;
+                while (!free) {
+                    number++;
+                    suffix = " " + (number < 10 ? "0" : "") + number;
+                    free = true;
+                    for (i = 0; i < bases.length; i++) if (taken["n:" + bases[i] + suffix]) { free = false; break; }
+                }
+                var copyOf = {}, names = {}, set = [];
+                for (i = 0; i < originals.length; i++) {
+                    var copy = originals[i].duplicate();
+                    made.push(copy); set.push(copy);
+                    copy.name = bases[i] + suffix;
+                    taken["n:" + copy.name] = true;
+                    copyOf[originals[i].id] = copy;
+                    if (!names["n:" + originals[i].name]) names["n:" + originals[i].name] = copy.name;
+                }
+                for (i = 0; i < set.length; i++) {
+                    for (j = 1; j <= set[i].numLayers; j++) {
+                        var layer = set[i].layer(j), source = layer.source;
+                        if (source instanceof CompItem && copyOf[source.id]) swapSource(layer, copyOf[source.id]);
+                        pointExpressionsAtCopies(layer, names);
+                    }
+                }
+                for (i = 0; i < layers.length; i++) {
+                    var twin = above[i].duplicate();
+                    newLayers.push(twin);
+                    twin.replaceSource(copyOf[layers[i].source.id], false);
+                    above[i] = twin;
+                }
+                for (i = 0; i < tops.length; i++) newTops.push(copyOf[tops[i].id]);
             }
         } catch (err) {
-            for (var c = copies.length - 1; c >= 0; c--) { try { copies[c].remove(); } catch (ignore) {} }
-            for (var s = sources.length - 1; s >= 0; s--) { try { sources[s].remove(); } catch (ignore2) {} }
+            for (i = newLayers.length - 1; i >= 0; i--) { try { newLayers[i].remove(); } catch (gone) {} }
+            for (i = made.length - 1; i >= 0; i--) { try { made[i].remove(); } catch (gone2) {} }
             throw err;
         }
-        for (var l = 0; l < layers.length; l++) layers[l].selected = false;
-        for (var k = 0; k < copies.length; k++) copies[k].selected = true;
+
+        if (layers.length) {
+            for (i = 0; i < layers.length; i++) layers[i].selected = false;
+            for (i = 0; i < newLayers.length; i++) newLayers[i].selected = true;
+        } else {
+            for (i = 0; i < tops.length; i++) tops[i].selected = false;
+            for (i = 0; i < newTops.length; i++) newTops[i].selected = true;
+        }
+        var inside = originals.length - 1, many = newTops.length > 1, message = "Made " + newTops[0].name;
+        if (many) message += (newTops.length === 2 ? " and " : " to ") + newTops[newTops.length - 1].name;
+        if (tops.length === 1 && inside) message += ", " + (many ? "each " : "") + "with its own " + inside + (inside === 1 ? " comp" : " comps") + " inside";
+        return message + ".";
     }
 
     function hasExpressions(group) {
@@ -1065,6 +1167,55 @@
 
     function shellQuote(value) {
         return "'" + value.replace(/'/g, "'\\''") + "'";
+    }
+
+    // Release zips come only from GitHub release downloads; the pattern also keeps the shell command free of quotes.
+    var RELEASE_ZIP = /^https:\/\/github\.com\/[A-Za-z0-9-]+\/[A-Za-z0-9._-]+\/releases\/download\/[A-Za-z0-9._-]+\/SatSet-Dock-\d+\.\d+\.\d+\.zip$/;
+    var isMac = $.os.indexOf("Mac") === 0;
+
+    function updateDownload(url) {
+        if (!RELEASE_ZIP.test(url)) throw new Error("That download is not a SatSet Dock release.");
+        var dir = new Folder(Folder.temp.fsName + "/satset-update-" + new Date().getTime());
+        if (!dir.create()) throw new Error("Could not make a folder for the download.");
+        var zip = new File(dir.fsName + "/update.zip");
+        system.callSystem(isMac ? "/usr/bin/curl -fsSL --max-time 120 -o " + shellQuote(zip.fsName) + " " + shellQuote(url)
+            : 'curl.exe -fsSL --max-time 120 -o "' + zip.fsName + '" "' + url + '"');
+        if (!zip.exists || zip.length < 1024) throw new Error("The download did not finish. Check your connection and try again.");
+        return zip.fsName;
+    }
+
+    function copyTree(from, to, skip) {
+        if (!to.exists && !to.create()) throw new Error("Could not write to " + to.fsName);
+        var items = from.getFiles();
+        for (var i = 0; i < items.length; i++) {
+            var item = items[i], rel = decodeURI(item.name);
+            if (skip && skip[rel]) continue;
+            if (item instanceof Folder) { copyTree(item, new Folder(to.fsName + "/" + rel), null); continue; }
+            var dest = new File(to.fsName + "/" + rel);
+            if (dest.exists) dest.remove();
+            if (!item.copy(dest.fsName)) throw new Error("Could not write " + rel + ". Close other apps using the dock folder and try again.");
+        }
+    }
+
+    // Unzips a downloaded release over the dock; the manifest and inventory go last, so a half-done install never looks complete.
+    function updateInstall(zipPath, version, rootPath) {
+        var zip = new File(zipPath), root = new Folder(rootPath);
+        if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error("Unknown update version.");
+        if (!zip.exists || decodeURI(zip.name) !== "update.zip" || zip.fsName.indexOf(Folder.temp.fsName) !== 0) throw new Error("The downloaded update is missing.");
+        if (!new File(root.fsName + "/CSXS/manifest.xml").exists || !/com\.satset\.dock$/.test(decodeURI(root.name))) throw new Error("Could not locate SatSet Dock.");
+        var stage = new Folder(zip.parent.fsName + "/unzipped");
+        if (!stage.create()) throw new Error("Could not unpack the update.");
+        system.callSystem(isMac ? "/usr/bin/ditto -x -k " + shellQuote(zip.fsName) + " " + shellQuote(stage.fsName)
+            : 'tar.exe -xf "' + zip.fsName + '" -C "' + stage.fsName + '"');
+        var src = new Folder(stage.fsName + "/com.satset.dock"), manifest = new File(src.fsName + "/CSXS/manifest.xml");
+        if (!manifest.exists) throw new Error("The update could not be unpacked.");
+        manifest.encoding = "UTF-8"; manifest.open("r"); var text = manifest.read(); manifest.close();
+        if (text.indexOf('ExtensionBundleVersion="' + version + '"') < 0) throw new Error("The download holds a different version.");
+        copyTree(src, root, {"CSXS": true, "update.json": true});
+        copyTree(new Folder(src.fsName + "/CSXS"), new Folder(root.fsName + "/CSXS"), null);
+        var inv = new File(src.fsName + "/update.json"), invDest = new File(root.fsName + "/update.json");
+        if (inv.exists) { if (invDest.exists) invDest.remove(); inv.copy(invDest.fsName); }
+        return version;
     }
 
     function nextImageNumber(folder) {
@@ -1889,7 +2040,7 @@
     }
 
     function satsetRun(command, a, b, c, d) {
-        var noUndo = {ping:true, browsePaste:true, browseScreenshot:true, screenshot:true, cache:true, cacheEstimate:true, solidRead:true, solidOpen:true, solidPreview:true, solidRevert:true, undo:true};
+        var noUndo = {ping:true, browsePaste:true, browseScreenshot:true, screenshot:true, cache:true, cacheEstimate:true, solidRead:true, solidOpen:true, solidPreview:true, solidRevert:true, undo:true, updateDownload:true, updateInstall:true};
         var grouped = false, result = "";
         try {
             if (!noUndo[command]) { app.beginUndoGroup("SatSet Dock - " + command); grouped = true; }
@@ -1908,7 +2059,7 @@
                 case "distribute": distribute(a, Number(b)); break;
                 case "precomp": precomposeSelected(); break;
                 case "uncomp": result = uncompSelected() || ""; break;
-                case "clone": clonePrecomps(); break;
+                case "duplicateComp": result = duplicateComps(Number(a)); break;
                 case "flip": flip(Number(a)); break;
                 case "null": createNull(); break;
                 case "shapes": createShapes(); break;
@@ -1930,6 +2081,8 @@
                 case "solidRead": result = solidRead(); break;
                 case "solidRevert": result = solidRevert(a); break;
                 case "undo": app.executeCommand(16); break;
+                case "updateDownload": result = updateDownload(a); break;
+                case "updateInstall": result = updateInstall(a, b, c); break;
                 case "browsePaste": var pf=choosePasteFolder(); result=pf ? pf.fsName : ""; break;
                 case "browseScreenshot": var sf=chooseScreenshotFolder(); result=sf ? sf.fsName : ""; break;
                 case "paste": pasteImage(); break;
@@ -1954,6 +2107,6 @@
         } catch (err) { return "ERROR:" + err.toString(); }
         finally { if (grouped) app.endUndoGroup(); }
     }
-    $.global.SatSetDockCEP = {version:"1.0.1", run:satsetRun};
+    $.global.SatSetDockCEP = {version:"1.0.2", run:satsetRun};
 
 })();

@@ -18,7 +18,7 @@ const hexRgb = (hex) => { const n = parseInt(hex.replace('#', ''), 16); return [
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { tab: 1, layouts: { 1: ['anchor', 'layer', 'align', 'edit', 'timing', 'more'] }, editing: false, adding: false, alignTo: 'comp', distOpen: true, split: 1, dir: 0, resizeOpen: false, resized: null, scaleNested: true, solidHex: '#4f7cff', moreOpen: false, offset: 3, step: 1, toast: '',
+    this.state = { tab: 1, layouts: { 1: ['anchor', 'layer', 'align', 'edit', 'timing', 'more'] }, editing: false, adding: false, alignTo: 'comp', distOpen: true, split: 1, dir: 0, dupOpen: false, dupCopies: 1, resizeOpen: false, resized: null, scaleNested: true, solidHex: '#4f7cff', moreOpen: false, offset: 3, step: 1, toast: '',
       settingsOpen: false, color: null, tips: true, sound: true, glow: true, cache: 'idle', checking: false, updateStatus: 'Last checked: not yet this session.', toastErr: false, cacheMB: '' };
     Object.assign(this.state, SatSet.load(), { sp: null });
     // Tools saved on the old tabs 2 and 3 join the single dock; tools that no longer exist are dropped.
@@ -31,7 +31,7 @@ class Component extends DCLogic {
     SatSet.onReady(() => {
       this.estimateCache();
       this.cacheTimer = setInterval(() => { if (this.state.cache === 'idle') this.estimateCache(); }, 60000);
-      SatSet.checkUpdate((status, ready, url) => { if (!status) return; this.setState({ updateStatus: status, updateReady: ready, updateUrl: url || '' }); if (ready || url) this.say(status); }, true);
+      SatSet.checkUpdate((status, ready, rel, ver) => { if (status) this.setState({ updateStatus: status, updateReady: ready, updateRel: rel || null, updateVer: ver || '' }); }, true);
     });
   }
   componentDidUpdate() {
@@ -130,6 +130,14 @@ class Component extends DCLogic {
     clearTimeout(this.tt);
     this.setState({ toast: msg, toastErr: !!err });
     this.tt = setTimeout(() => this.setState({ toast: '' }), err ? 7000 : Math.max(2200, msg.length * 60));
+  }
+  // Downloads, checks and installs the found update; the dock restarts itself when it's done.
+  installUpdate() {
+    const rel = this.state.updateRel;
+    if (!rel || this.state.installing) return;
+    const step = (msg) => this.setState({ installing: msg, updateStatus: msg });
+    step('Downloading…');
+    SatSet.install(rel, step).catch((e) => { this.setState({ installing: '', updateStatus: e.message }); this.say(e.message, true); });
   }
   // Run a host command; the result text (or opts.msg) becomes the toast unless opts.done handles it.
   host(cmd, args, opts) {
@@ -275,7 +283,7 @@ class Component extends DCLogic {
     const ICONS = window.SATSET_ICONS;
     const ic = (name) => ({ d: '', sd: '', sw: '0', gd: '', ...ICONS[name], c: tint(name) });
     const I = {};
-    ['layout', 'settings', 'reload', 'caret', 'sequence', 'arrange', 'more', 'folder', 'plus', 'close'].forEach((k) => { I[k] = ic(k); });
+    ['layout', 'settings', 'reload', 'caret', 'sequence', 'arrange', 'more', 'folder', 'plus', 'close', 'bell'].forEach((k) => { I[k] = ic(k); });
     I.cache = ic('clear-cache'); I.cut = ic('split-text'); I.solid = ic('solid-color');
     const tool = (label, name, tip, cmd, msg) => ({ label, s: '', ...ic(name), tip: tip || label, run: () => this.host(cmd[0], cmd.slice(1), { msg: msg || label + ' done' }) });
     const DIRS = [{ label: 'Bottom to top', i: ic('dir-up') }, { label: 'Top to bottom', i: ic('dir-down') }, { label: 'Random', i: ic('dir-random') }];
@@ -360,17 +368,27 @@ class Component extends DCLogic {
       tips: s.tips, sound: s.sound, glow: s.glow !== false, glowCls: s.glow === false ? 'no-glow' : '',
       toggleGlow: () => this.setState({ glow: s.glow === false }),
       toggleTips: () => this.setState({ tips: !s.tips }), toggleSound: () => this.setState({ sound: !s.sound }),
-      checking: s.checking, reloadCls: s.checking ? 'spin' : '', checkLabel: s.checking ? 'Checking…' : s.updateReady ? 'Reload to update' : s.updateUrl ? 'Download update' : 'Check for updates',
-      checkTip: s.updateReady ? 'Reload to update' : s.updateUrl ? 'Open the release page in your browser' : 'Check for a newer version',
+      checking: s.checking, reloadCls: s.checking ? 'spin' : '', checkLabel: s.installing || (s.checking ? 'Checking…' : s.updateReady ? 'Reload to update' : s.updateRel ? 'Download update' : 'Check for updates'),
+      checkTip: s.updateReady ? 'Reload to update' : s.updateRel ? 'Download and install the update' : 'Check for a newer version',
       updateStatus: s.updateStatus,
+      // The banner stays until the user acts or picks Not now; Not now hides only that version.
+      showUpdate: !!s.updateVer && (s.updateReady || !!s.updateRel) && (s.skipUpdate !== s.updateVer || !!s.installing),
+      bannerTitle: s.updateReady ? 'Version ' + s.updateVer + ' is installed' : 'SatSet Dock ' + s.updateVer + ' is available',
+      bannerNote: s.updateReady ? 'Reload the panel to start using it.' : (s.updateRel && s.updateRel.notes) || 'A new version is ready to install.',
+      bannerMeta: s.updateReady || !s.updateRel ? '' : [s.updateRel.title, s.updateRel.date && 'Released ' + new Date(s.updateRel.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+        s.updateRel.size && Math.max(1, Math.round(s.updateRel.size / 1024)) + ' KB'].filter(Boolean).join(' · '),
+      bannerLabel: s.installing || (s.updateReady ? 'Reload now' : 'Download update'),
+      installing: !!s.installing, idle: !s.installing,
+      bannerGo: () => { if (s.updateReady) SatSet.reload(); else this.installUpdate(); },
+      skipBanner: () => { this.setState({ skipUpdate: s.updateVer }); this.say('You can still update from Settings.'); },
       version: SatSet.version,
       checkUpdates: () => {
-        if (s.checking) return;
+        if (s.checking || s.installing) return;
         if (s.updateReady) { SatSet.reload(); return; }
-        if (s.updateUrl) { SatSet.openRelease(s.updateUrl); return; }
+        if (s.updateRel) { this.installUpdate(); return; }
         const started = Date.now();
         this.setState({ checking: true, updateStatus: 'Checking for a newer version…' });
-        SatSet.checkUpdate((status, ready, url) => setTimeout(() => this.setState({ checking: false, updateStatus: status, updateReady: ready, updateUrl: url || '' }), Math.max(0, 1100 - (Date.now() - started))));
+        SatSet.checkUpdate((status, ready, rel, ver) => setTimeout(() => this.setState({ checking: false, updateStatus: status, updateReady: ready, updateRel: rel || null, updateVer: ver || '' }), Math.max(0, 1100 - (Date.now() - started))));
       },
       resetLayout: () => { this.setState({ layouts: { 1: DEFAULTS[1].slice() } }); this.say('The dock is back to its starting tools'); },
       resetSettings: () => { this.setState({ tips: true, sound: true, glow: true }); this.say('Settings reset'); },
@@ -392,13 +410,21 @@ class Component extends DCLogic {
       layers: [
         tool('Precomp', 'precomp', 'nest the selection in a new comp', ['precomp']),
         tool('Uncomp', 'uncomp', 'unpack a precomp into this comp', ['uncomp']),
-        tool('Clone', 'clone', 'copy a precomp with its own source', ['clone']),
+        { ...tool('Duplicate Comp', 'clone', 'copy a comp with everything inside it', []), s: sel(s.dupOpen), exp: String(!!s.dupOpen), run: () => { const on = !s.dupOpen; this.setState({ dupOpen: on }); if (on) this.focusFirst('section[aria-label="Duplicate comp"]', 'input'); } },
         tool('To Shape', 'to-shape', 'turn text or vector layers into shapes', ['shapes']),
         tool('Null', 'null', 'parent the selection to a null at the playhead', ['null']),
         tool('Crop Comp', 'crop', 'trim a precomp to its content', ['crop']),
         { ...tool('Resize Comp', 'resize-comp', 'switch to 16:9, 9:16 or 1:1', []), s: sel(s.resizeOpen), exp: String(!!s.resizeOpen), run: () => { const on = !s.resizeOpen; this.setState({ resizeOpen: on }); if (on) this.focusFirst('section[aria-label="Resize comp"]', 'button:not([aria-label="Close resize"])'); } },
         tool('Object Along Path', 'along-path', 'move a layer along a Pen path', ['alongPath'])
       ],
+      dupOpen: s.dupOpen, dupCopies: s.dupCopies,
+      closeDup: (e) => this.closeTo(e, 'dupOpen', 'button[aria-label="Duplicate Comp"]'),
+      dupKey: (e) => {
+        if (e.key === 'Escape') this.closeTo(e, 'dupOpen', 'button[aria-label="Duplicate Comp"]');
+        else if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); this.setState({ dupCopies: e.target.value }); this.host('duplicateComp', [e.target.value]); }
+      },
+      onCopies: (e) => this.setState({ dupCopies: e.target.value }),
+      runDup: () => this.host('duplicateComp', [this.state.dupCopies]),
       resizeOpen: s.resizeOpen,
       closeResize: (e) => this.closeTo(e, 'resizeOpen', 'button[aria-label="Resize Comp"]'),
       resizeKey: (e) => { if (e.key === 'Escape') this.closeTo(e, 'resizeOpen', 'button[aria-label="Resize Comp"]'); },

@@ -4,7 +4,7 @@
   var version = document.querySelector('meta[name="satset-version"]').content;
   var required = ['CSXS/manifest.xml', 'index.html', 'panel.css', 'icons.js', 'panel.js', 'layout.js', 'updates.js', 'jsx/host.jsx'];
   var STORE = 'satset-v3-state';
-  var KEEP = ['tab', 'layouts', 'color', 'tips', 'sound', 'glow', 'alignTo', 'distOpen', 'split', 'dir', 'offset', 'step', 'moreOpen', 'scaleNested',
+  var KEEP = ['tab', 'layouts', 'color', 'tips', 'sound', 'glow', 'skipUpdate', 'alignTo', 'distOpen', 'split', 'dir', 'offset', 'step', 'dupCopies', 'moreOpen', 'scaleNested',
     'solidHex'];
   var connected = false, failed = false, busy = false, peeking = false, waiting = [], saved = '', soundOn = true, players = {}, readyFns = [], reloading = false;
   var LATEST = { solidPreview: true };
@@ -12,7 +12,7 @@
   var FEED_REPO = 'afifridwan/satset-dock';
   // Public half of the signing key: only a feed signed with satset-dock.key is believed.
   var FEED_KEY = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu1XhGNSE6+fHI6iazqnqTjPLj5piNpe/Ccr7CNqfK+sz/iisfif2kQO4tWO+RFJPFpZTHPhvKCfY6FlVIoWvYhzSyuRYqLlXS2zy3gFJvRR5fIznZAbc8Hf1b1Q2l1U0iaXT2+UVZ0x4DkZUVtzGYxgqHncxo3oO8ewmZoQooG3rWajMHbS+o/e/2JMeD4JAnJfSasLye02Q4y/eBLFksEm31z2MYozPwTzyOeMTSRSm3orOPrc7KkV8Cl8l0kYYcuNMaIMJQNv5KksripHIrmUIQ8RwGV2N/3PWxCd9xpItjyGh6NZMGD2di19UoQERsS1IDf6C9hAhv8J8gBxvMQIDAQAB';
-  var FEED_CHECKED = 'satset-v3-feed-checked', DAY = 24 * 60 * 60 * 1000;
+  var FEED_CHECKED = 'satset-v3-feed-checked', FEED_FOUND = 'satset-v3-feed-found', DAY = 24 * 60 * 60 * 1000;
   // Keys a custom control handles; without this, After Effects takes them whenever focus is not in a text field.
   var KEYS = /Mac/.test(navigator.platform) ? [36, 76, 48, 53, 123, 124, 125, 126, 115, 119, 116, 121] : [13, 9, 27, 37, 38, 39, 40, 36, 35, 33, 34];
   var keysOn = null;
@@ -94,6 +94,29 @@
       });
     });
   }
+  // The latest GitHub release supplies the title, notes and zip; the signed feed supplies the hash the zip must match.
+  function release() {
+    return fetch('https://api.github.com/repos/' + FEED_REPO + '/releases/latest', { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } }).then(function (r) {
+      if (!r.ok) throw new Error('Could not read the latest release (' + r.status + '). Try again later.');
+      return r.json();
+    }, function () { throw new Error('Could not reach GitHub. Check your connection and try again.'); }).then(function (r) {
+      var asset = (r.assets || []).filter(function (a) { return /^SatSet-Dock-\d+\.\d+\.\d+\.zip$/.test(a.name); })[0];
+      var found = ((r.name || '') + ' ' + (r.tag_name || '') + ' ' + (asset ? asset.name : '')).match(/\d+\.\d+\.\d+/);
+      var zip = asset && asset.browser_download_url;
+      if (!found || !zip || zip.indexOf('https://github.com/' + FEED_REPO + '/releases/download/') !== 0) return null;
+      return { version: found[0], title: r.name || r.tag_name || '', notes: plain(r.body), date: r.published_at || '', zip: zip, size: asset.size || 0 };
+    });
+  }
+  // Release notes are Markdown; the banner shows them as plain text.
+  function plain(md) {
+    return String(md || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#*_`>]+/g, '')
+      .replace(/^\s*[-+]\s+/gm, '').replace(/\s+/g, ' ').trim().slice(0, 280);
+  }
+  function usable(rel) { return !!(rel && parts(rel.version) && rel.zip && /^[a-f0-9]{64}$/.test(rel.sha256 || '')); }
+  function hostCall(command, args) {
+    return new Promise(function (resolve, reject) { window.SatSet.run(command, args, function (err, res) { if (err) reject(err); else resolve(res); }); });
+  }
+  function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
   function drain() {
     if (busy || !waiting.length) return;
     var next = waiting.shift();
@@ -170,20 +193,53 @@
         var r = p.play(); if (r && r.catch) r.catch(function () {});
       } catch (e) {}
     },
-    // done(status, reloadReady, downloadUrl). With auto set, GitHub is asked at most once a day and silence means nothing new.
+    // done(status, reloadReady, release, version). With auto set, GitHub is asked at most once a day and silence means nothing new.
     checkUpdate: function (done, auto) {
       Promise.resolve().then(function () {
         var target = installedVersion();
-        if (newer(target)) return verifyFiles(target).then(function () { done('Version ' + target + ' is installed. Reload the panel to use it.', true); });
+        if (newer(target)) return verifyFiles(target).then(function () { done('Version ' + target + ' is installed. Reload the panel to use it.', true, '', target); });
         if (!FEED_REPO) return done(auto ? null : 'You have the latest version (v' + version + ').', false);
         var last = Number(localStorage.getItem(FEED_CHECKED)) || 0;
-        if (auto && Date.now() - last < DAY) return done(null, false);
-        return feed().then(function (rel) {
+        var kept = localStorage.getItem(FEED_FOUND), found = null;
+        try { found = JSON.parse(kept); } catch (e) {}
+        var offer = function (rel) { done('Version ' + rel.version + ' is available' + (rel.notes ? ': ' + rel.notes : '.'), false, rel, rel.version); };
+        // The last checked release is kept, so a restart inside the day still shows the update.
+        if (auto && (found === null ? kept === 'null' : usable(found)) && Date.now() - last < DAY) return found && newer(found.version) ? offer(found) : done(null, false);
+        return Promise.all([feed(), release()]).then(function (got) {
+          var signed = got[0], rel = got[1];
           localStorage.setItem(FEED_CHECKED, String(Date.now()));
-          if (rel && newer(rel.version)) done('Version ' + rel.version + ' is available' + (rel.notes ? ': ' + rel.notes : '.'), false, rel.url);
+          if (rel && newer(rel.version) && signed.version === rel.version) {
+            rel.sha256 = signed.sha256;
+            if (!rel.notes) rel.notes = signed.notes || '';
+            localStorage.setItem(FEED_FOUND, JSON.stringify(rel));
+            return offer(rel);
+          }
+          localStorage.setItem(FEED_FOUND, 'null');
+          if (rel && newer(rel.version)) done(auto ? null : 'Version ' + rel.version + ' is on GitHub, but its update notice isn\'t signed yet. Try again later.', false);
           else done(auto ? null : 'You have the latest version (v' + version + ').', false);
         });
       }).catch(function (e) { done(auto ? null : e.message, false); });
+    },
+    // Downloads the release zip through After Effects, checks it against the signed hash, installs it and reloads.
+    install: function (rel, step) {
+      if (!usable(rel)) return Promise.reject(new Error('This update can\'t be installed from the dock. Download it from GitHub instead.'));
+      step('Downloading ' + rel.version + '…');
+      return hostCall('updateDownload', [rel.zip]).then(function (path) {
+        var data = window.cep.fs.readFile(path, window.cep.encoding.Base64);
+        if (data.err !== 0) throw new Error('Could not read the download.');
+        return crypto.subtle.digest('SHA-256', bytes(data.data)).then(function (d) {
+          if (hex(d) !== rel.sha256) throw new Error('The download didn\'t match the signed release, so nothing was installed.');
+          step('Installing ' + rel.version + '…');
+          return hostCall('updateInstall', [path, rel.version, extensionRoot()]);
+        });
+      }).then(function () {
+        if (installedVersion() !== rel.version) throw new Error('The update did not install. Try again.');
+        return verifyFiles(rel.version);
+      }).then(function () {
+        localStorage.setItem(FEED_FOUND, 'null');
+        step('Restarting the dock…');
+        setTimeout(window.SatSet.reload, 600);
+      });
     },
     openRelease: function (url) {
       if (!/^https:\/\/github\.com\//.test(url)) return;
